@@ -12,7 +12,8 @@ https://raw.githubusercontent.com/BeShO-ShO/tv-channels/main/channels.m3u
 
 1. Open **Actions → Update channels** in this repository.
 2. Press **Run workflow**. It takes a few minutes and shows how many channels are in each group.
-3. On the TV, update the playlist in the app, or let the app do it by itself.
+3. On the TV, reload the playlist. In TiviMate Premium: **Settings → Playlists → My TV → Update playlist**.
+   The free version can't update a playlist, so delete it there and add it again with the link above.
 
 It also runs on any computer with Python 3: `python3 update.py`, then commit `channels.m3u`.
 
