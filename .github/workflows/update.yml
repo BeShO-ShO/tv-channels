@@ -1,7 +1,9 @@
 name: Update channels
 
-# Runs only when started by hand: Actions > Update channels > Run workflow
+# Every day at 16:30 UTC (half an hour before the guide), or by hand with "Run workflow".
 on:
+  schedule:
+    - cron: "30 16 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,4 +29,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update channels" -- channels.m3u
+          git pull --rebase
           git push

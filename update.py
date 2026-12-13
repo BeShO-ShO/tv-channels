@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build channels.m3u from the public iptv-org playlists.
+"""Build channels.m3u from the public iptv-org playlists and the i.mjh.nz Sydney list.
 
   python3 update.py                 refresh the list, drop channels that are clearly dead
   python3 update.py --no-check      refresh only, test nothing
@@ -11,6 +11,7 @@ Only the Python standard library is needed.
 import argparse
 import collections
 import concurrent.futures
+import itertools
 import pathlib
 import re
 import socket
@@ -24,6 +25,7 @@ OUT = HERE / "channels.m3u"
 EXCLUDE = HERE / "exclude.txt"
 
 # Country/language lists, in the order they appear on the TV.
+# Each stream is listed once, in the first group that has it; Australian channels always go to Australia.
 # split=True makes one group per category ("USA - Movies") because the list is long.
 REGIONS = [
     ("Arabic", "languages/ara", True),
@@ -33,6 +35,10 @@ REGIONS = [
 ]
 # News groups: channels in the news list that are also in the language list.
 NEWS = [("News - Arabic", "languages/ara"), ("News - English", "languages/eng")]
+# Free-to-air and free streaming channels for Sydney, with their real channel numbers. They are merged
+# into Australia and win over the same channel from iptv-org. Never tested here: they only answer in Australia.
+LOCAL, LOCAL_REGION = "https://i.mjh.nz/au/Sydney/raw-tv.m3u8", "Australia"
+LOCAL_SKIP = {"al jazeera", "channel news asia (cna)", "dw english", "euronews", "france 24"}  # in News - English
 MIN_GROUP = 8        # smaller categories go into "<region> - Other"
 MIN_KEEP = 0.5       # refuse to write if the list shrinks below this share
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
@@ -41,7 +47,8 @@ Channel = collections.namedtuple("Channel", "lines url category")
 
 
 def download(name):
-    req = urllib.request.Request(f"{BASE}{name}.m3u", headers={"User-Agent": AGENT})
+    url = name if "://" in name else f"{BASE}{name}.m3u"
+    req = urllib.request.Request(url, headers={"User-Agent": AGENT})
     with urllib.request.urlopen(req, timeout=60) as r:
         channels = parse(r.read().decode("utf-8"))
     if not channels:
@@ -63,6 +70,58 @@ def parse(text):
             channels.append(Channel(lines, line, category or "Undefined"))
             lines = None
     return channels
+
+
+def title(channel):
+    return channel.lines[0].rsplit(",", 1)[-1].strip()
+
+
+def full_name(channel):
+    """The name without quality and notes: "ABC TV (720p) [Geo-blocked]" -> "abc tv"."""
+    return " ".join(re.sub(r"\(\d+[pi]\)|\[[^]]*\]", "", title(channel)).lower().split())
+
+
+def short_name(channel):
+    """Looser, to match the same Australian channel in two lists: "ABC News (Australia)" = "ABC NEWS"."""
+    name = re.sub(r"\([^)]*\)|\[[^]]*\]", "", title(channel).lower())
+    return re.sub(r"\b(tv|hd|au|australia|channel)\b|[^\w+&]", "", name)
+
+
+def merge_local(local, channels):
+    """One Australian list: local channels first, then the others that are not the same channel."""
+    result, names = [], set()
+    for c in local:
+        if full_name(c) not in names | LOCAL_SKIP:
+            names.add(full_name(c))
+            result.append(c)
+    have = {short_name(c) for c in result}
+    result += [c for c in channels if short_name(c) not in have]
+
+    def rank(c):  # main channels, then the rest, then radio
+        n = number_of(c)
+        return 0 if c.category == "Sydney" else 1 if n and n < 300 else 3 if n else 2
+    return sorted(result, key=rank)
+
+
+def number_of(channel):
+    m = re.search(r'tvg-chno="(\d+)"', channel.lines[0])
+    return int(m[1]) if m else None
+
+
+def numbered(entries):
+    """Real channel numbers stay; the other channels get the free numbers in list order."""
+    taken = {number_of(c) for _, c in entries} - {None}
+    free = (n for n in itertools.count(1) if n not in taken)
+    used, result = set(), []
+    for group, c in entries:
+        n = number_of(c)
+        if n is None or n in used:
+            n = next(free)
+        used.add(n)
+        first = re.sub(r'\s*tvg-chno="[^"]*"', "", c.lines[0])
+        first = re.sub(r"^(#EXTINF:\S+)", lambda m: f'{m[1]} tvg-chno="{n}"', first)
+        result.append((group, c._replace(lines=[first, *c.lines[1:]])))
+    return result
 
 
 def with_group(channel, group):
@@ -111,32 +170,38 @@ def read_exclude():
 
 
 def build(sources, skip):
-    """Return [(group, channel)] in TV order."""
-    result = []
+    """Return [(group, channel)] in TV order, each stream once."""
+    sources = {n: [c for c in channels if c.url not in skip] for n, channels in sources.items()}
     news = {c.url for c in sources["categories/news"]}
+    regions = {region: sources[name] for region, name, _ in REGIONS}
+    local_urls = {c.url for c in regions[LOCAL_REGION]}  # these leave the news and other groups
+    regions[LOCAL_REGION] = merge_local(sources[LOCAL], regions[LOCAL_REGION])
+
+    result, seen = [], set()
+
+    def add(group, channels):
+        for c in channels:
+            if c.url not in seen:
+                seen.add(c.url)
+                result.append((group, c))
+
     for group, lang in NEWS:
-        result += [(group, c) for c in sources[lang] if c.url in news]
-    for region, name, split in REGIONS:
-        channels = sources[name]
+        add(group, [c for c in sources[lang] if c.url in news and c.url not in local_urls])
+    for region, _, split in REGIONS:
+        channels = [c for c in regions[region] if c.url not in seen]
+        if region != LOCAL_REGION:
+            channels = [c for c in channels if c.url not in local_urls]
         if not split:
-            result += [(region, c) for c in channels]
+            add(region, channels)
             continue
-        # News has its own groups above, so it is not repeated here if already listed.
-        listed = {c.url for g, c in result if g.startswith("News")}
-        channels = [c for c in channels if c.url not in listed and c.url not in skip]
         sizes = collections.Counter(c.category for c in channels)
+
         def name_of(c):
             small = sizes[c.category] < MIN_GROUP or c.category == "Undefined"
             return f"{region} - {'Other' if small else c.category}"
-        order = sorted(channels, key=lambda c: (name_of(c).endswith("- Other"), name_of(c)))
-        result += [(name_of(c), c) for c in order]
-    seen, final = set(), []
-    for group, c in result:
-        if c.url in skip or (group, c.url) in seen:
-            continue
-        seen.add((group, c.url))
-        final.append((group, c))
-    return final
+        for c in sorted(channels, key=lambda c: (name_of(c).endswith("- Other"), name_of(c))):
+            add(name_of(c), [c])
+    return result
 
 
 def main():
@@ -145,12 +210,13 @@ def main():
     ap.add_argument("--learn-blocked", action="store_true")
     args = ap.parse_args()
 
-    names = {n for _, n, _ in REGIONS} | {n for _, n in NEWS} | {"categories/news"}
+    names = {n for _, n, _ in REGIONS} | {n for _, n in NEWS} | {"categories/news", LOCAL}
     sources = {n: download(n) for n in sorted(names)}
     skip = read_exclude()
 
     if not args.no_check:
-        todo = {c.url: c for _, c in build(sources, skip)}
+        local = {c.url for c in sources[LOCAL]}
+        todo = {c.url: c for _, c in build(sources, skip) if c.url not in local}
         print(f"Testing {len(todo)} channels...")
         with concurrent.futures.ThreadPoolExecutor(40) as pool:
             state = dict(zip(todo, pool.map(probe, todo.values())))
@@ -166,7 +232,7 @@ def main():
             skip |= blocked
         skip |= dead
 
-    entries = build(sources, skip)
+    entries = numbered(build(sources, skip))
     before = OUT.read_text(encoding="utf-8").count("#EXTINF") if OUT.exists() else 0
     if len(entries) < before * MIN_KEEP:
         sys.exit(f"List would shrink from {before} to {len(entries)}. Nothing was changed.")
