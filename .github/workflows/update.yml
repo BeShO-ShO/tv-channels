@@ -1,0 +1,30 @@
+name: Update channels
+
+# Runs only when started by hand: Actions > Update channels > Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the list from upstream
+        run: python3 update.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash   # bash here stops on errors even with the pipe
+      - name: Save if changed
+        run: |
+          if git diff --quiet -- channels.m3u; then
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update channels" -- channels.m3u
+          git push
