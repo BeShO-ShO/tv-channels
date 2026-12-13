@@ -12,9 +12,10 @@ Add all three to the app and let it refresh them, for example every 12 hours.
 
 ## The playlist
 
-- Groups: news, Arabic, one Australian list, UK and USA, the last two and Arabic split by kind ("USA - Movies").
+- Groups: news, Arabic, Australia, UK and USA, split by kind ("USA - Movies"). To move an Australian channel to
+  another group, edit `australia.txt`.
 - Sources: [iptv-org/iptv](https://github.com/iptv-org/iptv), plus the Sydney list from [i.mjh.nz](https://i.mjh.nz).
-- Each stream is listed once. Australian channels are always in "Australia"; when both sources have one, the i.mjh.nz
+- Each stream is listed once. Australian channels are always in the Australia groups; when both sources have one, the i.mjh.nz
   version is used. Sydney channels keep their real channel numbers.
 - Channels that are gone (page not found, or the server no longer exists) are left out. Channels that only time out or
   are blocked in some countries stay in, because GitHub's servers may be in another country than the TV.

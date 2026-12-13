@@ -1,0 +1,206 @@
+# Which group each Australian channel goes in, in the order shown on the TV.
+# Names are without quality: "ABC TV ACT (720p)" is "ABC TV ACT". Move a line to move the channel.
+# A channel that is not listed uses the category from its source, or "Other".
+
+[Free-to-air]
+Seven
+7two
+7mate
+7flix
+7Bravo
+Channel 9
+9Gem
+9Go!
+9Life
+9Rush
+10
+10 Drama
+10 Comedy
+10 Bold
+ABC TV
+ABC Family
+ABC TV Plus
+ABC Entertains
+SBS
+SBS2
+SBS World Movies
+SBS Food
+NITV
+
+[News]
+ABC NEWS
+Sky News Now
+Sky News Extra 1
+Sky News Extra 2
+Sky News Extra 3
+News24
+News24 World
+News24 Weather
+WeatherSpy (Australia)
+ausbiz
+ticker News
+Bloomberg TV
+BBC News
+60 Minutes Australia
+7NEWS Spotlight
+Insight
+Dateline
+ABC News in 90 Seconds
+ABC Business in 90 Seconds
+ABC Sport in 90 Seconds
+ABC Weather in 90 Seconds
+Euronews French
+
+[Sports]
+Fox Sports News
+7AFL
+Cricket Gold
+WNBL 2026/27
+FIFA+
+LIV Golf Replays
+Koori Knockout
+Redbull TV
+Racing.com
+Racing WA
+Sky Racing #1
+Sky Racing #2
+Sky Racing - Thoroughbred Central
+Horse & Country TV
+
+[Kids]
+ABC Kids
+Nickelodeon
+Mr Bean Animated
+ToonGoggles
+
+[Movies]
+All-Star Cinema
+MovieSphere
+LMN
+The Christmas Collection
+CTB Perth Movies Channel
+
+[Series]
+Home and Away Classics
+All Saints
+Blue Heelers
+Water Rats
+A Country Practice
+Sons and Daughters
+Winners & Losers
+Blue Light
+CSI Crime Scene Investigation
+NCIS
+Seinfeld
+The Chat Show Channel
+
+[Reality]
+Border Security Australia
+Bondi Rescue
+Bondi Vet
+The Yorkshire Vet
+Married At First Sight
+The Block 24/7
+Real Renovations
+Real Emergency
+Medical And Rescue
+24 Hours in A&E
+Outback Truckers
+Trucking Hell
+Aussie Treasure Hunters
+Hardcore Pawn
+Judge Judy
+Dance Moms 24/7
+Below Deck Vault
+The Real Housewives VAULT
+Botched VAULT
+
+[Crime and Mystery]
+9Crime
+9Mystery&Paranormal
+True Crime Files
+On The Case
+Surveillance Central
+Ghost Hunters
+
+[Documentary]
+Air Crash Investigations
+Mythbusters
+Mighty Machines
+H2
+Wicked Tuna
+Taronga 24/7
+The Pet Collective Australia
+PBS America
+Adventure Earth
+NatureTime AU
+Autentic History
+
+[Lifestyle]
+Better Homes And Gardens
+Escape to the Country
+Antiques Road Trip
+Kitchen Nightmares
+Hells Kitchen
+The Cook Up
+GOOD.
+Travel Australia
+Autentic Travel
+Anglers Paradise
+TVSN
+TVSN Beauty
+Expo Channel
+
+[Other Cities]
+Channel 9 (Norther Rivers)
+Channel 9 (Newcastle)
+Channel 9 (Australia) Adelaide
+Channel 9 (Australia) Brisbane
+Channel 9 (Australia) Perth
+ABC TV ACT
+ABC TV NT
+ABC TV QLD
+ABC TV SA
+ABC TV TAS
+ABC TV VIC
+ABC TV WA
+C31 Melbourne
+Channel 44
+CTB Perth
+Snowy Mountains Television
+
+[Music and Radio]
+INTV Australia
+Folk Klub TV
+SBS Chill
+SBS PopAsia
+SBS South Asian
+SBS Arabic
+SBS Radio 1
+SBS Radio 2
+SBS Radio 3
+SBS Radio 4
+2GB
+3AW
+6PR
+
+[International]
+Rai Italia Australia
+Rai World Premium
+Mediaset Italia Australia
+Star Channel International
+Duna World
+JonmoBhumi TV
+PBC Tapesh TV
+Kordia TV
+
+[Religious]
+Hope Channel Australia
+Shalom World Australia
+Shalom World Prayer
+Angel TV Australia
+Mission Asia
+BTL TV (Netherlands)
+Swamiji TV Australian
+
+[Other]

@@ -23,13 +23,15 @@ BASE = "https://iptv-org.github.io/iptv/"
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "channels.m3u"
 EXCLUDE = HERE / "exclude.txt"
+AUSTRALIA = HERE / "australia.txt"
 
 # Country/language lists, in the order they appear on the TV.
 # Each stream is listed once, in the first group that has it; Australian channels always go to Australia.
+# Australia takes its groups from australia.txt.
 # split=True makes one group per category ("USA - Movies") because the list is long.
 REGIONS = [
     ("Arabic", "languages/ara", True),
-    ("Australia", "countries/au", False),
+    ("Australia", "countries/au", True),
     ("UK", "countries/uk", True),
     ("USA", "countries/us", True),
 ]
@@ -39,6 +41,11 @@ NEWS = [("News - Arabic", "languages/ara"), ("News - English", "languages/eng")]
 # into Australia and win over the same channel from iptv-org. Never tested here: they only answer in Australia.
 LOCAL, LOCAL_REGION = "https://i.mjh.nz/au/Sydney/raw-tv.m3u8", "Australia"
 LOCAL_SKIP = {"al jazeera", "channel news asia (cna)", "dw english", "euronews", "france 24"}  # in News - English
+# For Australian channels that are not in australia.txt: source category -> group there.
+AU_CATEGORY = {"Sydney": "Free-to-air", "News": "News", "Weather": "News", "Business": "News", "Sports": "Sports",
+               "Kids": "Kids", "Animation": "Kids", "Movies": "Movies", "Series": "Series", "Comedy": "Series",
+               "Documentary": "Documentary", "Education": "Documentary", "Lifestyle": "Lifestyle", "Shop": "Lifestyle",
+               "Cooking": "Lifestyle", "Travel": "Lifestyle", "Music": "Music and Radio", "Religious": "Religious"}
 MIN_GROUP = 8        # smaller categories go into "<region> - Other"
 MIN_KEEP = 0.5       # refuse to write if the list shrinks below this share
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
@@ -97,10 +104,27 @@ def merge_local(local, channels):
     have = {short_name(c) for c in result}
     result += [c for c in channels if short_name(c) not in have]
 
-    def rank(c):  # main channels, then the rest, then radio
-        n = number_of(c)
-        return 0 if c.category == "Sydney" else 1 if n and n < 300 else 3 if n else 2
-    return sorted(result, key=rank)
+    return result
+
+
+def australian_groups(channels):
+    """Return [(group, channel)] in the order of australia.txt."""
+    place, groups = {}, []
+    for line in map(str.strip, AUSTRALIA.read_text(encoding="utf-8").splitlines()):
+        if line.startswith("["):
+            groups.append(line.strip("[]"))
+        elif line and not line.startswith("#"):
+            place[line.lower()] = (len(groups) - 1, len(place))
+
+    def find(c):
+        known = place.get(full_name(c))
+        if known:
+            return known
+        group = AU_CATEGORY.get(c.category, "Other")
+        print(f"not in australia.txt: {title(c)} -> {group}")
+        return groups.index(group), len(place)
+    placed = sorted(((find(c), c) for c in channels), key=lambda x: x[0])
+    return [(f"{LOCAL_REGION} - {groups[g]}", c) for (g, _), c in placed]
 
 
 def number_of(channel):
@@ -189,8 +213,11 @@ def build(sources, skip):
         add(group, [c for c in sources[lang] if c.url in news and c.url not in local_urls])
     for region, _, split in REGIONS:
         channels = [c for c in regions[region] if c.url not in seen]
-        if region != LOCAL_REGION:
-            channels = [c for c in channels if c.url not in local_urls]
+        if region == LOCAL_REGION:
+            for group, c in australian_groups(channels):
+                add(group, [c])
+            continue
+        channels = [c for c in channels if c.url not in local_urls]
         if not split:
             add(region, channels)
             continue
