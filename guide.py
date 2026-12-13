@@ -27,6 +27,9 @@ BY_LINK = {
     "rok": "https://i.mjh.nz/Roku/all.xml.gz",
     "plex": "https://i.mjh.nz/Plex/all.xml.gz",
 }
+# This guide fills gaps by giving many unrelated channels the same made-up schedule.
+# Schedules shared by differently named channels are dropped from it (see drop_filler).
+HAS_FILLER = ["https://epgshare01.online/epgshare01/epg_ripper_AE1.xml.gz"]
 # Guides matched by channel name, only within the channel's own country ("" = the rest).
 SHARE = "https://epgshare01.online/epgshare01/epg_ripper_{}.xml.gz"
 BY_NAME = {
@@ -77,6 +80,17 @@ def load(url, start, end):
     return dict(shows), {n: c for n, c in names.items() if c in shows}
 
 
+def drop_filler(shows, names):
+    """Remove schedules that several differently named channels share."""
+    same = collections.defaultdict(set)
+    for cid, programmes in shows.items():
+        # "en: 2M Monde" and "ar: 2M Monde" are the same channel as "2M Monde".
+        plain = simplify(re.sub(r"\.[a-z]{2}\d?$", "", re.sub(r"^\w\w:\.?", "", cid)))
+        same[tuple(sorted(p[:3] for p in programmes))].add(plain)
+    good = {c: p for c, p in shows.items() if len(same[tuple(sorted(x[:3] for x in p))]) == 1}
+    return good, {n: c for n, c in names.items() if c in good}
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     start, end = now - dt.timedelta(hours=HOURS_BACK), now + dt.timedelta(hours=HOURS_AHEAD)
@@ -84,6 +98,8 @@ def main():
     for url in [*SAME_ID.values(), *BY_LINK.values(), *(u for us in BY_NAME.values() for u in us)]:
         try:
             guides[url] = load(url, start, end)
+            if url in HAS_FILLER:
+                guides[url] = drop_filler(*guides[url])
             print(f"{len(guides[url][0]):5} channels with programmes  {url}")
         except Exception as e:  # one broken source must not stop the others
             print(f"SKIPPED {url}: {e}")
